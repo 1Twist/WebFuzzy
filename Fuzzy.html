@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game: Escolha da Arma do NPC com Sistema Fuzzy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #121212;
+            --primary-card: #1e1e1e;
+            --secondary-card: #2a2a2a;
+            --text-primary: #e0e0e0;
+            --text-secondary: #b3b3b3;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-yellow: #f59e0b;
+            --accent-red: #ef4444;
+            --border-color: #3e3e3e;
+        }
+
+        body {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        h1, h2, h3 {
+            color: var(--text-primary);
+            text-align: center;
+            font-weight: 600;
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+        }
+
+        .main-container, .combat-simulator-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            width: 100%;
+            max-width: 1300px;
+            margin-bottom: 30px;
+        }
+
+        .left-panel, .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .left-panel {
+            flex: 1;
+            min-width: 320px;
+        }
+
+        .right-panel {
+            flex: 2;
+            min-width: 500px;
+        }
+
+        .card {
+            background-color: var(--primary-card);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: 400;
+            color: var(--text-secondary);
+        }
+
+        .control-group span {
+            font-weight: 600;
+            color: var(--accent-blue);
+            font-size: 1.1rem;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: var(--secondary-card);
+            border-radius: 5px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--accent-blue);
+            border-radius: 50%;
+            border: 2px solid var(--primary-card);
+            box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: var(--accent-blue);
+            border-radius: 50%;
+            border: 2px solid var(--primary-card);
+            box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+        }
+
+        .results h2, .charts h2 {
+            margin-top: 0;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .result-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 15px;
+        }
+        
+        .result-item label {
+            width: 120px;
+            font-weight: 400;
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar-container {
+            flex-grow: 1;
+            background-color: var(--secondary-card);
+            border-radius: 8px;
+            height: 28px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            border-radius: 8px;
+            text-align: right;
+            color: #fff;
+            font-weight: 600;
+            line-height: 28px;
+            padding: 0 12px;
+            box-sizing: border-box;
+            transition: width 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            white-space: nowrap;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+        }
+
+        #pistol-bar { background: linear-gradient(to right, var(--accent-green), #16a34a); }
+        #rifle-bar { background: linear-gradient(to right, var(--accent-yellow), #d97706); }
+        #rocket-bar { background: linear-gradient(to right, var(--accent-red), #b91c1c); }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .chart-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: var(--secondary-card);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        canvas {
+            background-color: var(--primary-card);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        h3 {
+            font-weight: 400;
+            color: var(--text-secondary);
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+        
+        /* Estilos do Simulador de Combate */
+        .combat-display {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .npc-card {
+            background-color: var(--secondary-card);
+            border-radius: 10px;
+            padding: 20px;
+            width: 200px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .npc-card.hit {
+            animation: hit-animation 0.5s ease;
+        }
+        @keyframes hit-animation {
+            0% { border-color: transparent; transform: scale(1); }
+            50% { border-color: var(--accent-red); transform: scale(1.05); }
+            100% { border-color: transparent; transform: scale(1); }
+        }
+        .npc-icon {
+            font-size: 4rem;
+        }
+        #combat-result {
+            font-size: 1.5rem;
+            font-weight: 600;
+            height: 40px;
+            margin-top: 20px;
+        }
+        #start-combat {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(to right, var(--accent-blue), #2563eb);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 10px;
+        }
+        #start-combat:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+        .versus {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--text-secondary);
+        }
+        .combat-rules-note {
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: -10px;
+            margin-bottom: 20px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Escolha da Arma do NPC (Sistema Fuzzy)</h1>
+
+    <div class="main-container">
+        <div class="left-panel">
+            <!-- Card de Controles -->
+            <div class="card controls">
+                <h2>Controles de Entrada (Lógica Fuzzy)</h2>
+                <div class="control-group">
+                    <label for="distance">Distância do Alvo: <span id="distance-value">50</span>m</label>
+                    <input type="range" id="distance" min="0" max="100" value="50">
+                </div>
+                <div class="control-group">
+                    <label for="ammo">Munição Disponível: <span id="ammo-value">50</span></label>
+                    <input type="range" id="ammo" min="0" max="100" value="50">
+                </div>
+            </div>
+
+            <!-- Card de Resultados -->
+            <div class="card results">
+                <h2>Desejabilidade (0-100)</h2>
+                <div class="result-item">
+                    <label>🔫 Pistola</label>
+                    <div class="progress-bar-container">
+                        <div id="pistol-bar" class="progress-bar">0</div>
+                    </div>
+                </div>
+                <div class="result-item">
+                    <label>🎯 Rifle</label>
+                    <div class="progress-bar-container">
+                        <div id="rifle-bar" class="progress-bar">0</div>
+                    </div>
+                </div>
+                <div class="result-item">
+                    <label>🚀 Lançador</label>
+                    <div class="progress-bar-container">
+                        <div id="rocket-bar" class="progress-bar">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="card charts">
+                <h2>Visualização dos Conjuntos Fuzzy</h2>
+                <div class="charts-container">
+                    <div class="chart-wrapper">
+                        <h3>Entrada: Distância</h3>
+                        <canvas id="distance-chart" width="250" height="150"></canvas>
+                    </div>
+                    <div class="chart-wrapper">
+                        <h3>Entrada: Munição</h3>
+                        <canvas id="ammo-chart" width="250" height="150"></canvas>
+                    </div>
+                     <div class="chart-wrapper">
+                        <h3>Saída: Desejabilidade</h3>
+                        <canvas id="desirability-chart" width="250" height="150"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Seção do Simulador de Combate -->
+    <div class="combat-simulator-container">
+        <div class="card" style="width: 100%;">
+            <h2>Simulador de Combate</h2>
+            <p class="combat-rules-note">A escolha da arma aqui é baseada em regras de MUNIÇÃO, conforme solicitado.</p>
+            <div class="control-group">
+                <label for="combat-distance">Distância do Combate: <span id="combat-distance-value">50</span>m</label>
+                <input type="range" id="combat-distance" min="0" max="100" value="50">
+            </div>
+            
+            <div class="combat-display">
+                <div class="npc-card" id="npc1-card">
+                    <h3>NPC 1</h3>
+                    <div class="npc-icon">🤖</div>
+                    <p>Munição: <span id="npc1-ammo">?</span></p>
+                    <p>Arma: <span id="npc1-weapon">?</span></p>
+                </div>
+                <div class="versus">VS</div>
+                <div class="npc-card" id="npc2-card">
+                    <h3>NPC 2</h3>
+                    <div class="npc-icon">👾</div>
+                    <p>Munição: <span id="npc2-ammo">?</span></p>
+                    <p>Arma: <span id="npc2-weapon">?</span></p>
+                </div>
+            </div>
+            
+            <div id="combat-result" style="text-align: center;">Pressione "Iniciar Combate"</div>
+
+            <button id="start-combat">Iniciar Combate</button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- MOTOR DE LÓGICA FUZZY (Usado no painel superior) ---
+        const triangularMF = (x, a, b, c) => {
+            if (x <= a || x >= c) return 0;
+            if (x > a && x <= b) return (x - a) / (b - a);
+            if (x > b && x < c) return (c - x) / (c - b);
+            return 0;
+        };
+
+        const trapezoidalMF = (x, a, b, c, d) => {
+            if (x <= a || x >= d) return 0;
+            if (x > a && x < b) return (x - a) / (b - a);
+            if (x >= b && x <= c) return 1;
+            if (x > c && x < d) return (d - x) / (d - c);
+            return 0;
+        };
+        
+        const fuzzySets = {
+            distance: {
+                close: (x) => trapezoidalMF(x, 0, 0, 10, 25),
+                medium: (x) => triangularMF(x, 15, 40, 65),
+                far: (x) => trapezoidalMF(x, 55, 70, 100, 100),
+            },
+            ammo: {
+                low: (x) => trapezoidalMF(x, 0, 0, 20, 40),
+                medium: (x) => triangularMF(x, 30, 50, 70),
+                high: (x) => trapezoidalMF(x, 60, 80, 100, 100),
+            },
+            desirability: {
+                undesirable: (x) => triangularMF(x, 0, 0, 50),
+                desirable: (x) => triangularMF(x, 0, 50, 100),
+                essential: (x) => triangularMF(x, 50, 100, 100),
+            }
+        };
+
+        const fuzzify = (value, variableSets) => {
+            const fuzzyValues = {};
+            for (const set in variableSets) {
+                fuzzyValues[set] = variableSets[set](value);
+            }
+            return fuzzyValues;
+        };
+
+        const applyRules = (fuzzyInputs, rules) => {
+            const outputActivation = { undesirable: 0, desirable: 0, essential: 0 };
+            rules.forEach(rule => {
+                const premiseStrength = Math.min(
+                    fuzzyInputs.distance[rule.if.distance],
+                    fuzzyInputs.ammo[rule.if.ammo]
+                );
+                outputActivation[rule.then] = Math.max(outputActivation[rule.then], premiseStrength);
+            });
+            return outputActivation;
+        };
+
+        const defuzzify = (outputActivation) => {
+            const desirability = fuzzySets.desirability;
+            let numerator = 0, denominator = 0;
+            for (let x = 0; x <= 100; x += 5) {
+                const undesirableMembership = Math.min(outputActivation.undesirable, desirability.undesirable(x));
+                const desirableMembership = Math.min(outputActivation.desirable, desirability.desirable(x));
+                const essentialMembership = Math.min(outputActivation.essential, desirability.essential(x));
+                const overallMembership = Math.max(undesirableMembership, desirableMembership, essentialMembership);
+                numerator += x * overallMembership;
+                denominator += overallMembership;
+            }
+            return denominator === 0 ? 0 : numerator / denominator;
+        };
+        
+        const rules = {
+             pistol: [
+                { if: { distance: 'close', ammo: 'low' },    then: 'desirable' },
+                { if: { distance: 'close', ammo: 'medium' }, then: 'essential' },
+                { if: { distance: 'close', ammo: 'high' },   then: 'essential' },
+                { if: { distance: 'medium', ammo: 'low' },   then: 'undesirable' },
+                { if: { distance: 'medium', ammo: 'medium' },then: 'desirable' },
+                { if: { distance: 'medium', ammo: 'high' },  then: 'desirable' },
+                { if: { distance: 'far', ammo: 'any' },      then: 'undesirable' },
+            ],
+            rifle: [
+                { if: { distance: 'close', ammo: 'any' }, then: 'undesirable' },
+                { if: { distance: 'medium', ammo: 'low' }, then: 'undesirable' },
+                { if: { distance: 'medium', ammo: 'medium' }, then: 'desirable' },
+                { if: { distance: 'medium', ammo: 'high' }, then: 'essential' },
+                { if: { distance: 'far', ammo: 'low' }, then: 'desirable' },
+                { if: { distance: 'far', ammo: 'medium' }, then: 'essential' },
+                { if: { distance: 'far', ammo: 'high' }, then: 'essential' },
+            ],
+            rocketLauncher: [
+                { if: { distance: 'close', ammo: 'any' }, then: 'undesirable' },
+                { if: { distance: 'medium', ammo: 'low' },    then: 'desirable' },
+                { if: { distance: 'medium', ammo: 'medium' }, then: 'desirable' },
+                { if: { distance: 'medium', ammo: 'high' },   then: 'essential' },
+                { if: { distance: 'far', ammo: 'low' },       then: 'desirable' },
+                { if: { distance: 'far', ammo: 'medium' },    then: 'essential' },
+                { if: { distance: 'far', ammo: 'high' },      then: 'essential' },
+            ]
+        };
+
+        const expandAnyRules = (ruleSet) => {
+            const expandedRules = [];
+            ruleSet.forEach(rule => {
+                if (rule.if.ammo === 'any') {
+                    Object.keys(fuzzySets.ammo).forEach(ammoSet => {
+                        expandedRules.push({ if: { distance: rule.if.distance, ammo: ammoSet }, then: rule.then });
+                    });
+                } else {
+                    expandedRules.push(rule);
+                }
+            });
+            return expandedRules;
+        };
+
+        // --- LÓGICA DA INTERFACE E ATUALIZAÇÃO ---
+        const distanceSlider = document.getElementById('distance');
+        const ammoSlider = document.getElementById('ammo');
+        const distanceValue = document.getElementById('distance-value');
+        const ammoValue = document.getElementById('ammo-value');
+        
+        const pistolBar = document.getElementById('pistol-bar');
+        const rifleBar = document.getElementById('rifle-bar');
+        const rocketBar = document.getElementById('rocket-bar');
+
+        const charts = {
+            distance: document.getElementById('distance-chart').getContext('2d'),
+            ammo: document.getElementById('ammo-chart').getContext('2d'),
+            desirability: document.getElementById('desirability-chart').getContext('2d'),
+        };
+
+        const drawChart = (ctx, variableName, crispValue = null) => {
+            const sets = fuzzySets[variableName];
+            const colors = { close: '#3b82f6', medium: '#f59e0b', far: '#ef4444', low: '#ef4444', high: '#10b981', undesirable: '#b3b3b3', desirable: '#3b82f6', essential: '#10b981' };
+            const width = ctx.canvas.width, height = ctx.canvas.height;
+            const maxValue = 100;
+
+            ctx.clearRect(0, 0, width, height);
+            ctx.strokeStyle = '#444';
+            ctx.beginPath();
+            ctx.moveTo(10, 0); ctx.lineTo(10, height - 20); ctx.lineTo(width, height - 20);
+            ctx.stroke();
+
+            for (const setName in sets) {
+                const color = colors[setName] || '#fff';
+                ctx.strokeStyle = color;
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(10, height - 20 - sets[setName](0) * (height - 30));
+                for (let x = 0; x <= maxValue; x++) {
+                    const y = sets[setName](x);
+                    ctx.lineTo(10 + (x / maxValue) * (width - 15), height - 20 - y * (height - 30));
+                }
+                ctx.stroke();
+            }
+
+            if (crispValue !== null) {
+                const xPos = 10 + (crispValue / maxValue) * (width - 15);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.setLineDash([4, 2]);
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(xPos, 0); ctx.lineTo(xPos, height - 20);
+                ctx.stroke();
+                ctx.setLineDash([]); ctx.lineWidth = 1;
+            }
+        };
+
+        function updateUI() {
+            const distance = parseFloat(distanceSlider.value);
+            const ammo = parseFloat(ammoSlider.value);
+            distanceValue.textContent = distance.toFixed(0);
+            ammoValue.textContent = ammo.toFixed(0);
+
+            const fuzzyDistance = fuzzify(distance, fuzzySets.distance);
+            const fuzzyAmmo = fuzzify(ammo, fuzzySets.ammo);
+            const fuzzyInputs = { distance: fuzzyDistance, ammo: fuzzyAmmo };
+
+            const pistolActivation = applyRules(fuzzyInputs, expandAnyRules(rules.pistol));
+            const rifleActivation = applyRules(fuzzyInputs, expandAnyRules(rules.rifle));
+            const rocketActivation = applyRules(fuzzyInputs, expandAnyRules(rules.rocketLauncher));
+
+            const pistolDesirability = defuzzify(pistolActivation);
+            const rifleDesirability = defuzzify(rifleActivation);
+            const rocketDesirability = defuzzify(rocketActivation);
+
+            pistolBar.style.width = `${pistolDesirability}%`;
+            pistolBar.textContent = pistolDesirability.toFixed(1);
+            rifleBar.style.width = `${rifleDesirability}%`;
+            rifleBar.textContent = rifleDesirability.toFixed(1);
+            rocketBar.style.width = `${rocketDesirability}%`;
+            rocketBar.textContent = rocketDesirability.toFixed(1);
+
+            drawChart(charts.distance, 'distance', distance);
+            drawChart(charts.ammo, 'ammo', ammo);
+            drawChart(charts.desirability, 'desirability');
+        }
+
+        distanceSlider.addEventListener('input', updateUI);
+        ammoSlider.addEventListener('input', updateUI);
+        window.addEventListener('load', updateUI);
+
+        // --- LÓGICA DO SIMULADOR DE COMBATE (COM REGRAS DE MUNIÇÃO FIXAS) ---
+        const combatDistanceSlider = document.getElementById('combat-distance');
+        const combatDistanceValue = document.getElementById('combat-distance-value');
+        const startCombatBtn = document.getElementById('start-combat');
+
+        combatDistanceSlider.addEventListener('input', () => {
+            combatDistanceValue.textContent = combatDistanceSlider.value;
+        });
+        
+        // Função com regras fixas de MUNIÇÃO para o combate
+        const getBestWeaponForCombatByAmmo = (ammo) => {
+            if (ammo >= 100) {
+                return 'Rifle';
+            } else if (ammo >= 20 && ammo < 100) {
+                return 'Pistola';
+            } else if (ammo >= 5 && ammo < 20) {
+                return 'Lançador';
+            } else {
+                return 'Pistola'; // Último recurso
+            }
+        };
+
+        const getWeaponPower = (weaponName, distance) => {
+            // A efetividade da arma ainda depende da distância
+            switch(weaponName) {
+                case 'Pistola': 
+                    return Math.max(0, 100 - distance * 1.2);
+                case 'Rifle': 
+                    return Math.max(0, distance * 1.1 - 10);
+                case 'Lançador': 
+                    return triangularMF(distance, 5, 20, 40) * 150; // Mais eficaz em sua faixa curta
+                default: return 0;
+            }
+        };
+
+        startCombatBtn.addEventListener('click', () => {
+            const distance = parseFloat(combatDistanceSlider.value);
+            
+            // Munição aleatória
+            const ammo1 = Math.floor(Math.random() * 121); // Aumentado para ter chance de pegar rifle
+            const ammo2 = Math.floor(Math.random() * 121);
+
+            // NPCs escolhem a arma com base na MUNIÇÃO
+            const weapon1 = getBestWeaponForCombatByAmmo(ammo1);
+            const weapon2 = getBestWeaponForCombatByAmmo(ammo2);
+
+            document.getElementById('npc1-ammo').textContent = ammo1;
+            document.getElementById('npc1-weapon').textContent = weapon1;
+            document.getElementById('npc2-ammo').textContent = ammo2;
+            document.getElementById('npc2-weapon').textContent = weapon2;
+
+            // Simulação
+            const power1 = getWeaponPower(weapon1, distance) + (Math.random() * 25);
+            const power2 = getWeaponPower(weapon2, distance) + (Math.random() * 25);
+            
+            const resultText = document.getElementById('combat-result');
+            const npc1Card = document.getElementById('npc1-card');
+            const npc2Card = document.getElementById('npc2-card');
+
+            npc1Card.classList.remove('hit');
+            npc2Card.classList.remove('hit');
+
+            let winner, loserCard;
+            if (power1 > power2) {
+                winner = "NPC 1 Venceu!";
+                loserCard = npc2Card;
+            } else if (power2 > power1) {
+                winner = "NPC 2 Venceu!";
+                loserCard = npc1Card;
+            } else {
+                winner = "Empate!";
+                loserCard = null;
+            }
+            
+            resultText.textContent = "Calculando...";
+            setTimeout(() => {
+                if (loserCard) {
+                    loserCard.classList.add('hit');
+                }
+                resultText.textContent = winner;
+            }, 500);
+        });
+
+    </script>
+
+</body>
+</html>
+
+
